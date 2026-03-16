@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DF Exercise — Data Converter</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0a0e1a;
+    --surface:   #111827;
+    --border:    #1e2d45;
+    --accent:    #00e5ff;
+    --accent2:   #7c3aed;
+    --success:   #00ff9d;
+    --warn:      #ff6b35;
+    --text:      #e2e8f0;
+    --muted:     #64748b;
+    --mono:      'JetBrains Mono', monospace;
+    --sans:      'Syne', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-badge {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border-radius: 8px;
+    width: 44px; height: 44px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 1rem;
+    color: #fff;
+    flex-shrink: 0;
+    box-shadow: 0 0 20px rgba(0,229,255,0.3);
+  }
+
+  .header-text h1 {
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #fff;
+  }
+
+  .header-text p {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-top: 2px;
+  }
+
+  .tag {
+    margin-left: auto;
+    background: rgba(0,229,255,0.08);
+    border: 1px solid rgba(0,229,255,0.2);
+    border-radius: 4px;
+    padding: 3px 10px;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  /* Nav tabs */
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+  }
+
+  .nav-tab {
+    flex: 1;
+    padding: 8px 12px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .nav-tab:hover { color: var(--text); }
+
+  .nav-tab.active {
+    background: linear-gradient(135deg, rgba(124,58,237,0.4), rgba(0,229,255,0.2));
+    color: var(--accent);
+    border: 1px solid rgba(0,229,255,0.25);
+  }
+
+  /* Panels */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .card-title {
+    font-size: 0.72rem;
+    font-family: var(--mono);
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .card-title::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+  }
+
+  /* Form elements */
+  label {
+    display: block;
+    font-size: 0.75rem;
+    font-family: var(--mono);
+    color: var(--muted);
+    margin-bottom: 6px;
+    letter-spacing: 0.03em;
+  }
+
+  textarea, input[type="text"] {
+    width: 100%;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    padding: 12px 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+    resize: vertical;
+  }
+
+  textarea:focus, input[type="text"]:focus {
+    border-color: rgba(0,229,255,0.4);
+    box-shadow: 0 0 0 3px rgba(0,229,255,0.08);
+  }
+
+  textarea { min-height: 100px; }
+
+  /* Input format selector */
+  .format-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .fmt-btn {
+    padding: 5px 14px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.04em;
+  }
+
+  .fmt-btn:hover { border-color: var(--muted); color: var(--text); }
+
+  .fmt-btn.active {
+    border-color: var(--accent2);
+    background: rgba(124,58,237,0.15);
+    color: #c4b5fd;
+  }
+
+  /* Key input row */
+  .key-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: end;
+    margin-bottom: 1rem;
+  }
+
+  .key-type-select {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  select {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    padding: 8px 10px;
+    outline: none;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  /* Buttons */
+  .btn-primary {
+    padding: 11px 24px;
+    border-radius: 8px;
+    border: none;
+    background: linear-gradient(135deg, var(--accent2), #2563eb);
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(124,58,237,0.4);
+  }
+
+  .btn-secondary {
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-secondary:hover { border-color: var(--muted); color: var(--text); }
+
+  /* Result area */
+  .result-box {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    min-height: 80px;
+    word-break: break-all;
+    line-height: 1.7;
+    color: var(--success);
+    position: relative;
+    white-space: pre-wrap;
+  }
+
+  .result-box.empty { color: var(--muted); font-style: italic; }
+
+  /* Result tabs */
+  .result-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+
+  .r-tab {
+    padding: 4px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .r-tab.active {
+    border-color: rgba(0,255,157,0.3);
+    background: rgba(0,255,157,0.08);
+    color: var(--success);
+  }
+
+  /* Copy button */
+  .copy-btn {
+    position: absolute;
+    top: 8px; right: 8px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: rgba(0,0,0,0.5);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .copy-btn.copied { color: var(--success); border-color: var(--success); }
+
+  /* XOR table visualization */
+  .xor-vis {
+    margin-top: 1rem;
+    overflow-x: auto;
+  }
+
+  .xor-table {
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    width: 100%;
+  }
+
+  .xor-table th {
+    background: rgba(124,58,237,0.2);
+    color: #c4b5fd;
+    padding: 6px 10px;
+    text-align: center;
+    border: 1px solid var(--border);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+
+  .xor-table td {
+    padding: 5px 10px;
+    text-align: center;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .xor-table tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+  .xor-table td.input-cell { color: #93c5fd; }
+  .xor-table td.key-cell   { color: #fbbf24; }
+  .xor-table td.res-cell   { color: var(--success); }
+
+  /* Info box */
+  .info-box {
+    background: rgba(0,229,255,0.05);
+    border: 1px solid rgba(0,229,255,0.15);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-top: 1rem;
+  }
+
+  .info-box strong { color: var(--accent); }
+
+  /* Error */
+  .error-msg {
+    color: var(--warn);
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    margin-top: 6px;
+    display: none;
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+
+  .stat {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  .stat span { color: var(--text); font-weight: 600; }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .key-row { grid-template-columns: 1fr; }
+    .nav-tab { font-size: 0.68rem; padding: 6px 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="logo-badge">DF</div>
+    <div class="header-text">
+      <h1>Data Converter — DF Exercise</h1>
+      <p>Digital Forensics / Encoding & Cipher Tools</p>
+    </div>
+    <div class="tag">v1.0</div>
+  </header>
+
+  <!-- Nav tabs -->
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('xor')">XOR Cipher</button>
+    <button class="nav-tab" onclick="switchTab('coming1')" style="opacity:0.4;cursor:default">Base64 ↑</button>
+    <button class="nav-tab" onclick="switchTab('coming2')" style="opacity:0.4;cursor:default">URL Enc ↑</button>
+    <button class="nav-tab" onclick="switchTab('coming3')" style="opacity:0.4;cursor:default">Hex ↑</button>
+  </div>
+
+  <!-- XOR Panel -->
+  <div id="panel-xor" class="panel active">
+
+    <!-- Input card -->
+    <div class="card">
+      <div class="card-title">Input Data</div>
+
+      <label>입력 형식 선택</label>
+      <div class="format-row" style="margin-bottom:1rem;">
+        <button class="fmt-btn active" onclick="setInputFmt(this,'text')">Plain Text</button>
+        <button class="fmt-btn" onclick="setInputFmt(this,'hex')">Hex (0x... or space-sep)</button>
+        <button class="fmt-btn" onclick="setInputFmt(this,'base64')">Base64</button>
+      </div>
+
+      <label id="input-label">입력 데이터 (Plain Text)</label>
+      <textarea id="input-data" placeholder="변환할 데이터를 입력하세요..."></textarea>
+      <div id="input-error" class="error-msg">⚠ 입력 형식 오류</div>
+    </div>
+
+    <!-- Key card -->
+    <div class="card">
+      <div class="card-title">XOR Key</div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+        <div>
+          <label>키 형식</label>
+          <select id="key-type" onchange="updateKeyPlaceholder()">
+            <option value="text">Plain Text (문자열)</option>
+            <option value="hex">Hex (예: 0x4A 또는 4A)</option>
+            <option value="decimal">Decimal (예: 74)</option>
+            <option value="binary">Binary (예: 01001010)</option>
+          </select>
+        </div>
+        <div>
+          <label id="key-label">XOR 키 값</label>
+          <input type="text" id="xor-key" placeholder="키를 입력하세요 (예: secret)">
+          <div id="key-error" class="error-msg">⚠ 키 형식 오류</div>
+        </div>
+      </div>
+
+      <div class="info-box" style="margin-top:1rem;">
+        <strong>XOR 연산 원리</strong><br>
+        각 입력 바이트와 키 바이트를 XOR(⊕) 연산합니다. 키가 입력보다 짧으면 <strong>반복(순환)</strong>하여 적용됩니다.<br>
+        XOR의 특성: A ⊕ K = C, C ⊕ K = A — 즉 <strong>같은 키로 두 번 적용하면 원문 복원</strong>됩니다.
+      </div>
+    </div>
+
+    <!-- Output card -->
+    <div class="card">
+      <div class="card-title">Result</div>
+
+      <div style="display:flex;gap:8px;margin-bottom:1rem;align-items:center;flex-wrap:wrap;">
+        <button class="btn-primary" onclick="doXOR()">▶ XOR 연산 실행</button>
+        <button class="btn-secondary" onclick="clearAll()">초기화</button>
+        <button class="btn-secondary" onclick="swapInputOutput()">⇄ 결과를 입력으로</button>
+      </div>
+
+      <label>출력 형식</label>
+      <div class="result-tabs">
+        <button class="r-tab active" onclick="setOutFmt(this,'hex')">Hex</button>
+        <button class="r-tab" onclick="setOutFmt(this,'text')">Text (UTF-8)</button>
+        <button class="r-tab" onclick="setOutFmt(this,'base64')">Base64</button>
+        <button class="r-tab" onclick="setOutFmt(this,'decimal')">Decimal</button>
+        <button class="r-tab" onclick="setOutFmt(this,'binary')">Binary</button>
+      </div>
+
+      <div style="position:relative;">
+        <div id="result-box" class="result-box empty">결과가 여기에 표시됩니다.</div>
+        <button class="copy-btn" id="copy-btn" onclick="copyResult()">복사</button>
+      </div>
+
+      <div class="stats-bar" id="stats-bar" style="display:none;">
+        <div class="stat">입력 바이트: <span id="stat-in">-</span></div>
+        <div class="stat">키 바이트: <span id="stat-key">-</span></div>
+        <div class="stat">출력 바이트: <span id="stat-out">-</span></div>
+        <div class="stat">키 반복: <span id="stat-rep">-</span>회</div>
+      </div>
+    </div>
+
+    <!-- Step-by-step visualization -->
+    <div class="card" id="vis-card" style="display:none;">
+      <div class="card-title">Step-by-step 시각화 (최대 32바이트)</div>
+      <div class="xor-vis">
+        <table class="xor-table" id="xor-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Input (Hex)</th>
+              <th>Input (Char)</th>
+              <th>Key (Hex)</th>
+              <th>Key (Char)</th>
+              <th>XOR 결과 (Hex)</th>
+              <th>결과 (Char)</th>
+            </tr>
+          </thead>
+          <tbody id="xor-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /panel-xor -->
+
+  <!-- Coming soon panels -->
+  <div id="panel-coming1" class="panel">
+    <div class="card" style="text-align:center;padding:3rem;">
+      <div style="font-size:2rem;margin-bottom:1rem;">🔧</div>
+      <div style="font-family:var(--mono);color:var(--muted);">Base64 Encoder/Decoder — 준비 중</div>
+    </div>
+  </div>
+  <div id="panel-coming2" class="panel">
+    <div class="card" style="text-align:center;padding:3rem;">
+      <div style="font-size:2rem;margin-bottom:1rem;">🔧</div>
+      <div style="font-family:var(--mono);color:var(--muted);">URL Encoding — 준비 중</div>
+    </div>
+  </div>
+  <div id="panel-coming3" class="panel">
+    <div class="card" style="text-align:center;padding:3rem;">
+      <div style="font-size:2rem;margin-bottom:1rem;">🔧</div>
+      <div style="font-family:var(--mono);color:var(--muted);">Hex Converter — 준비 중</div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+// ─── State ───────────────────────────────────────────────
+let inputFmt = 'text';
+let outFmt   = 'hex';
+let lastResultBytes = null;
+
+// ─── Tab switching ────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ─── Input format ─────────────────────────────────────────
+function setInputFmt(btn, fmt) {
+  inputFmt = fmt;
+  document.querySelectorAll('.fmt-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const labels = { text: 'Plain Text', hex: 'Hex (space 구분 또는 0x 접두사)', base64: 'Base64 문자열' };
+  document.getElementById('input-label').textContent = '입력 데이터 (' + labels[fmt] + ')';
+  document.getElementById('input-data').placeholder =
+    fmt === 'text'   ? '변환할 텍스트를 입력하세요...' :
+    fmt === 'hex'    ? '예: 48 65 6C 6C 6F  또는  0x48 0x65 0x6C' :
+                       'Base64 인코딩된 문자열 입력';
+}
+
+// ─── Key placeholder ──────────────────────────────────────
+function updateKeyPlaceholder() {
+  const t = document.getElementById('key-type').value;
+  const ph = { text:'예: secret', hex:'예: 4A 2F  또는  0x4A', decimal:'예: 74  (단일 바이트 또는 콤마 구분)', binary:'예: 01001010' };
+  document.getElementById('xor-key').placeholder = ph[t];
+}
+
+// ─── Output format ────────────────────────────────────────
+function setOutFmt(btn, fmt) {
+  outFmt = fmt;
+  document.querySelectorAll('.r-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (lastResultBytes) renderResult(lastResultBytes);
+}
+
+// ─── Parse input → Uint8Array ────────────────────────────
+function parseInput(raw, fmt) {
+  if (!raw) return null;
+  if (fmt === 'text') {
+    return new TextEncoder().encode(raw);
+  }
+  if (fmt === 'hex') {
+    const clean = raw.replace(/0x/gi, '').replace(/[^0-9a-fA-F]/g, ' ').trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.some(p => p.length !== 2 && p.length !== 1)) {
+      // allow 1-2 hex chars per group
+    }
+    const bytes = [];
+    for (let p of parts) {
+      if (!/^[0-9a-fA-F]{1,2}$/.test(p)) return null;
+      bytes.push(parseInt(p, 16));
+    }
+    return bytes.length ? new Uint8Array(bytes) : null;
+  }
+  if (fmt === 'base64') {
+    try {
+      const bin = atob(raw.trim());
+      return new Uint8Array([...bin].map(c => c.charCodeAt(0)));
+    } catch { return null; }
+  }
+  return null;
+}
+
+// ─── Parse key → Uint8Array ──────────────────────────────
+function parseKey(raw, type) {
+  if (!raw) return null;
+  if (type === 'text') return new TextEncoder().encode(raw);
+  if (type === 'hex') {
+    const clean = raw.replace(/0x/gi, '').replace(/[^0-9a-fA-F]/g, ' ').trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    const bytes = [];
+    for (let p of parts) {
+      if (!/^[0-9a-fA-F]{1,2}$/.test(p)) return null;
+      bytes.push(parseInt(p, 16));
+    }
+    return bytes.length ? new Uint8Array(bytes) : null;
+  }
+  if (type === 'decimal') {
+    const parts = raw.split(/[\s,]+/).filter(Boolean);
+    const bytes = [];
+    for (let p of parts) {
+      const n = parseInt(p, 10);
+      if (isNaN(n) || n < 0 || n > 255) return null;
+      bytes.push(n);
+    }
+    return bytes.length ? new Uint8Array(bytes) : null;
+  }
+  if (type === 'binary') {
+    const clean = raw.replace(/\s/g, '');
+    if (!/^[01]+$/.test(clean) || clean.length % 8 !== 0) return null;
+    const bytes = [];
+    for (let i = 0; i < clean.length; i += 8)
+      bytes.push(parseInt(clean.slice(i, i+8), 2));
+    return new Uint8Array(bytes);
+  }
+  return null;
+}
+
+// ─── Render result ────────────────────────────────────────
+function renderResult(bytes) {
+  const box = document.getElementById('result-box');
+  let out = '';
+  if (outFmt === 'hex') {
+    out = [...bytes].map(b => b.toString(16).padStart(2,'0').toUpperCase()).join(' ');
+  } else if (outFmt === 'text') {
+    out = new TextDecoder('utf-8', {fatal:false}).decode(bytes);
+  } else if (outFmt === 'base64') {
+    out = btoa(String.fromCharCode(...bytes));
+  } else if (outFmt === 'decimal') {
+    out = [...bytes].join(' ');
+  } else if (outFmt === 'binary') {
+    out = [...bytes].map(b => b.toString(2).padStart(8,'0')).join(' ');
+  }
+  box.textContent = out || '(빈 결과)';
+  box.classList.remove('empty');
+}
+
+// ─── XOR main ────────────────────────────────────────────
+function doXOR() {
+  hideErrors();
+
+  const rawIn  = document.getElementById('input-data').value.trim();
+  const rawKey = document.getElementById('xor-key').value.trim();
+  const keyType = document.getElementById('key-type').value;
+
+  if (!rawIn) { showError('input-error', '입력 데이터를 입력해주세요.'); return; }
+  if (!rawKey) { showError('key-error', '키를 입력해주세요.'); return; }
+
+  const inputBytes = parseInput(rawIn, inputFmt);
+  if (!inputBytes) { showError('input-error', '입력 형식이 올바르지 않습니다.'); return; }
+
+  const keyBytes = parseKey(rawKey, keyType);
+  if (!keyBytes) { showError('key-error', '키 형식이 올바르지 않습니다.'); return; }
+
+  // XOR
+  const result = new Uint8Array(inputBytes.length);
+  for (let i = 0; i < inputBytes.length; i++)
+    result[i] = inputBytes[i] ^ keyBytes[i % keyBytes.length];
+
+  lastResultBytes = result;
+  renderResult(result);
+
+  // Stats
+  const reps = Math.ceil(inputBytes.length / keyBytes.length);
+  document.getElementById('stat-in').textContent  = inputBytes.length;
+  document.getElementById('stat-key').textContent = keyBytes.length;
+  document.getElementById('stat-out').textContent = result.length;
+  document.getElementById('stat-rep').textContent = reps;
+  document.getElementById('stats-bar').style.display = 'flex';
+
+  // Visualization (max 32 bytes)
+  buildTable(inputBytes, keyBytes, result);
+}
+
+// ─── Table ────────────────────────────────────────────────
+function buildTable(inp, key, res) {
+  const vis   = document.getElementById('vis-card');
+  const tbody = document.getElementById('xor-tbody');
+  tbody.innerHTML = '';
+  const limit = Math.min(inp.length, 32);
+  for (let i = 0; i < limit; i++) {
+    const ib = inp[i], kb = key[i % key.length], rb = res[i];
+    const printable = b => (b >= 32 && b < 127) ? String.fromCharCode(b) : '·';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${i}</td>
+      <td class="input-cell">${ib.toString(16).padStart(2,'0').toUpperCase()}</td>
+      <td class="input-cell">${printable(ib)}</td>
+      <td class="key-cell">${kb.toString(16).padStart(2,'0').toUpperCase()}</td>
+      <td class="key-cell">${printable(kb)}</td>
+      <td class="res-cell">${rb.toString(16).padStart(2,'0').toUpperCase()}</td>
+      <td class="res-cell">${printable(rb)}</td>`;
+    tbody.appendChild(tr);
+  }
+  if (inp.length > 32) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td colspan="7" style="color:var(--muted);text-align:center;">... 총 ${inp.length}바이트 (시각화는 32바이트까지)</td>`;
+    tbody.appendChild(tr);
+  }
+  vis.style.display = 'block';
+}
+
+// ─── Helpers ──────────────────────────────────────────────
+function clearAll() {
+  document.getElementById('input-data').value = '';
+  document.getElementById('xor-key').value    = '';
+  document.getElementById('result-box').textContent = '결과가 여기에 표시됩니다.';
+  document.getElementById('result-box').classList.add('empty');
+  document.getElementById('vis-card').style.display = 'none';
+  document.getElementById('stats-bar').style.display = 'none';
+  lastResultBytes = null;
+  hideErrors();
+}
+
+function swapInputOutput() {
+  if (!lastResultBytes) return;
+  // Put hex into input, switch format to hex
+  const hex = [...lastResultBytes].map(b => b.toString(16).padStart(2,'0').toUpperCase()).join(' ');
+  document.getElementById('input-data').value = hex;
+  inputFmt = 'hex';
+  document.querySelectorAll('.fmt-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.fmt-btn')[1].classList.add('active');
+  document.getElementById('input-label').textContent = '입력 데이터 (Hex)';
+}
+
+function copyResult() {
+  const txt = document.getElementById('result-box').textContent;
+  navigator.clipboard.writeText(txt).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = '복사됨!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '복사'; btn.classList.remove('copied'); }, 1500);
+  });
+}
+
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = '⚠ ' + msg;
+  el.style.display = 'block';
+}
+
+function hideErrors() {
+  document.querySelectorAll('.error-msg').forEach(e => e.style.display = 'none');
+}
+</script>
+</body>
+</html>
